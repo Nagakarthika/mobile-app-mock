@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Save, Download, RotateCcw, Sun, Moon } from 'lucide-react';
+import { Save, Download, RotateCcw, Sun, Moon, Sparkles } from 'lucide-react';
 import type { AppSettings, AppState } from '../types/equipment';
 import { downloadJSON, todayISO } from '../utils/helpers';
 
@@ -8,6 +8,7 @@ interface SettingsViewProps {
   fullState: AppState;
   onSaveSettings: (next: AppSettings) => void;
   onResetDemoData: () => void;
+  onShowWelcome: () => void;
 }
 
 export function SettingsView({
@@ -15,6 +16,7 @@ export function SettingsView({
   fullState,
   onSaveSettings,
   onResetDemoData,
+  onShowWelcome,
 }: SettingsViewProps) {
   const [form, setForm] = useState<AppSettings>(settings);
   const [savedToast, setSavedToast] = useState(false);
@@ -148,6 +150,14 @@ export function SettingsView({
           offline in the field.
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onShowWelcome}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100 dark:border-brand-900/60 dark:bg-brand-950/40 dark:text-brand-300"
+          >
+            <Sparkles className="h-4 w-4" />
+            View Welcome Screen
+          </button>
           <button
             type="button"
             onClick={() => downloadJSON(`equipsafe-backup-${todayISO()}.json`, fullState)}

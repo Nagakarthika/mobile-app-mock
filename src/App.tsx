@@ -32,8 +32,10 @@ import { InspectView } from './views/InspectView';
 import { AlertsView } from './views/AlertsView';
 import { ReportsView } from './views/ReportsView';
 import { SettingsView } from './views/SettingsView';
+import { WelcomeView } from './views/WelcomeView';
 
 const STORAGE_KEY = 'equipsafe_state_v1';
+const WELCOME_KEY = 'equipsafe_seen_welcome_v1';
 
 function loadInitialState(): AppState {
   try {
@@ -57,6 +59,13 @@ function loadInitialState(): AppState {
 
 export function App() {
   const [state, setState] = useState<AppState>(loadInitialState);
+  const [showWelcome, setShowWelcome] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(WELCOME_KEY) !== '1';
+    } catch {
+      return true;
+    }
+  });
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingEquipment, setEditingEquipment] = useState<Equipment | null>(null);
@@ -220,9 +229,29 @@ export function App() {
     setActiveTab('dashboard');
   };
 
+  const handleGetStarted = () => {
+    try {
+      localStorage.setItem(WELCOME_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+    setShowWelcome(false);
+    setActiveTab('dashboard');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleShowWelcome = () => {
+    setShowWelcome(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const complianceRate = computeComplianceRate(state.equipment);
   const openIssueCount = state.issues.filter((i) => i.status !== 'Resolved').length;
   const overdueCount = state.equipment.filter((e) => e.status === 'Overdue').length;
+
+  if (showWelcome) {
+    return <WelcomeView onGetStarted={handleGetStarted} />;
+  }
 
   return (
     <div className="min-h-screen bg-[#f4f8fc] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -313,6 +342,7 @@ export function App() {
               fullState={state}
               onSaveSettings={handleSaveSettings}
               onResetDemoData={handleResetDemoData}
+              onShowWelcome={handleShowWelcome}
             />
           )}
         </main>
