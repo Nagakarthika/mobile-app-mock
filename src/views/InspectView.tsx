@@ -57,6 +57,13 @@ export function InspectView({
   const [maintenanceNotes, setMaintenanceNotes] = useState('');
   const [results, setResults] = useState<Record<string, CheckResult>>({});
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<{
+    inspectorName?: string;
+    inspectionDate?: string;
+    unanswered?: string;
+    itemNotes: Record<string, string>;
+  }>({ itemNotes: {} });
+  const [showErrorBanner, setShowErrorBanner] = useState(false);
   const [submittedRecord, setSubmittedRecord] = useState<InspectionRecord | null>(null);
 
   useEffect(() => {
@@ -81,6 +88,8 @@ export function InspectView({
     setObservations('');
     setComments('');
     setMaintenanceNotes('');
+    setErrors({ itemNotes: {} });
+    setShowErrorBanner(false);
     setInspectionDate(todayISO());
     setInspectionType('Routine Check');
   }, [selectedAsset?.id]);
@@ -120,6 +129,51 @@ export function InspectView({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedAsset) return;
+
+    const nextErrors: {
+      inspectorName?: string;
+      inspectionDate?: string;
+      unanswered?: string;
+      itemNotes: Record<string, string>;
+    } = { itemNotes: {} };
+
+    if (inspectorName.trim().length < 2) {
+      nextErrors.inspectorName = 'Please enter the inspector name (at least 2 characters).';
+    }
+
+    if (!inspectionDate) {
+      nextErrors.inspectionDate = 'Please select the inspection date.';
+    } else if (inspectionDate > todayISO()) {
+      nextErrors.inspectionDate = 'Inspection date cannot be in the future.';
+    }
+
+    const unansweredCount = checklist.filter((c) => !results[c.id]).length;
+    if (unansweredCount > 0) {
+      nextErrors.unanswered = `Please answer all ${checklist.length} inspection questions (${unansweredCount} remaining).`;
+    }
+
+    checklist.forEach((c) => {
+      if (results[c.id] === 'fail' && !(itemNotes[c.id] ?? '').trim()) {
+        nextErrors.itemNotes[c.id] = 'Please describe the issue observed for this "No" response.';
+      }
+    });
+
+    const hasErrors =
+      Boolean(nextErrors.inspectorName) ||
+      Boolean(nextErrors.inspectionDate) ||
+      Boolean(nextErrors.unanswered) ||
+      Object.keys(nextErrors.itemNotes).length > 0;
+
+    if (hasErrors) {
+      setErrors(nextErrors);
+      setShowErrorBanner(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    setErrors({ itemNotes: {} });
+    setShowErrorBanner(false);
+
     const items: InspectionItemRecord[] = checklist.map((c) => ({
       itemId: c.id,
       label: c.label,
@@ -316,7 +370,29 @@ export function InspectView({
 
   // Step 2: Structured 4-Section Inspection Form
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-3xl space-y-5">
+    <form onSubmit={handleSubmit} noValidate className="mx-auto max-w-3xl space-y-5">
+      {showErrorBanner && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-800 shadow-soft dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
+        >
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
+          <div>
+            <div className="font-bold">Please complete all required fields before submitting:</div>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
+              {errors.inspectorName && <li>{errors.inspectorName}</li>}
+              {errors.inspectionDate && <li>{errors.inspectionDate}</li>}
+              {errors.unanswered && <li>{errors.unanswered}</li>}
+              {Object.keys(errors.itemNotes).length > 0 && (
+                <li>
+                  Add an issue description for {Object.keys(errors.itemNotes).length} question
+                  {Object.keys(errors.itemNotes).length > 1 ? 's' : ''} marked <strong>No</strong>.
+                </li>
+              )}
+            </ul>
+          </div>
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setSelectedId(null)}
@@ -431,9 +507,24 @@ export function InspectView({
             <input
               required
               value={inspectorName}
-              onChange={(e) => setInspectorName(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
+              onChange={(e) => {
+                setInspectorName(e.target.value);
+                if (errors.inspectorName) {
+                  setErrors((p) => ({ ...p, inspectorName: undefined }));
+                }
+              }}
+              aria-invalid={Boolean(errors.inspectorName)}
+              className={`w-full rounded-xl border bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 dark:bg-slate-950 ${
+                errors.inspectorName
+                  ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                  : 'border-slate-300 focus:border-brand-500 focus:ring-brand-500/20 dark:border-slate-700'
+              }`}
             />
+            {errors.inspectorName && (
+              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                {errors.inspectorName}
+              </p>
+            )}
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -442,10 +533,26 @@ export function InspectView({
             <input
               type="date"
               required
+              max={todayISO()}
               value={inspectionDate}
-              onChange={(e) => setInspectionDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
+              onChange={(e) => {
+                setInspectionDate(e.target.value);
+                if (errors.inspectionDate) {
+                  setErrors((p) => ({ ...p, inspectionDate: undefined }));
+                }
+              }}
+              aria-invalid={Boolean(errors.inspectionDate)}
+              className={`w-full rounded-xl border bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 dark:bg-slate-950 ${
+                errors.inspectionDate
+                  ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                  : 'border-slate-300 focus:border-brand-500 focus:ring-brand-500/20 dark:border-slate-700'
+              }`}
             />
+            {errors.inspectionDate && (
+              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                {errors.inspectionDate}
+              </p>
+            )}
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -569,14 +676,34 @@ export function InspectView({
                   </div>
                 </div>
                 {val === 'fail' && (
-                  <input
-                    value={itemNotes[item.id] ?? ''}
-                    onChange={(e) =>
-                      setItemNotes((p) => ({ ...p, [item.id]: e.target.value }))
-                    }
-                    placeholder="Describe the issue observed (since you selected No)..."
-                    className="mt-3 w-full rounded-xl border border-red-200 bg-white px-3 py-2 text-xs focus:border-red-500 focus:outline-none dark:border-red-900 dark:bg-slate-950"
-                  />
+                  <div className="mt-3">
+                    <input
+                      value={itemNotes[item.id] ?? ''}
+                      onChange={(e) => {
+                        const valText = e.target.value;
+                        setItemNotes((p) => ({ ...p, [item.id]: valText }));
+                        if (errors.itemNotes[item.id] && valText.trim()) {
+                          setErrors((p) => {
+                            const next = { ...p.itemNotes };
+                            delete next[item.id];
+                            return { ...p, itemNotes: next };
+                          });
+                        }
+                      }}
+                      aria-invalid={Boolean(errors.itemNotes[item.id])}
+                      placeholder="Required: Describe the issue observed (since you selected No)..."
+                      className={`w-full rounded-xl border bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 dark:bg-slate-950 ${
+                        errors.itemNotes[item.id]
+                          ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+                          : 'border-red-200 focus:border-red-500 focus:ring-red-500/15 dark:border-red-900'
+                      }`}
+                    />
+                    {errors.itemNotes[item.id] && (
+                      <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                        {errors.itemNotes[item.id]}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
             );
