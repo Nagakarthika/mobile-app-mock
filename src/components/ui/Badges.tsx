@@ -9,6 +9,9 @@ import {
   BellRing,
   DoorOpen,
   Radar,
+  CheckCircle2,
+  AlertTriangle,
+  Clock,
 } from 'lucide-react';
 import type {
   EquipmentCategory,
@@ -18,28 +21,27 @@ import type {
   IssueStatus,
 } from '../../types/equipment';
 import {
+  DISPLAY_STATUS_BADGE_CLASSES,
   ISSUE_STATUS_CLASSES,
   PRIORITY_BADGE_CLASSES,
-  STATUS_BADGE_CLASSES,
+  getDisplayStatus,
 } from '../../utils/helpers';
 
 export function StatusBadge({ status }: { status: EquipmentStatus }) {
+  const label = getDisplayStatus(status);
+  const Icon =
+    label === 'Safe'
+      ? CheckCircle2
+      : label === 'Inspection Pending'
+        ? Clock
+        : AlertTriangle;
+
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${STATUS_BADGE_CLASSES[status]}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset ${DISPLAY_STATUS_BADGE_CLASSES[label]}`}
     >
-      <span
-        className={`h-1.5 w-1.5 rounded-full ${
-          status === 'Compliant'
-            ? 'bg-emerald-500'
-            : status === 'Due Soon'
-              ? 'bg-amber-500'
-              : status === 'Overdue'
-                ? 'bg-red-500'
-                : 'bg-slate-400'
-        }`}
-      />
-      {status}
+      <Icon className="h-3.5 w-3.5 shrink-0" />
+      {label}
     </span>
   );
 }

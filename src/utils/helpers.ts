@@ -51,11 +51,42 @@ export function computeComplianceRate(equipment: Equipment[]): number {
   return Math.round((compliantCount / equipment.length) * 100);
 }
 
+export type DisplayEquipmentStatus =
+  | 'Safe'
+  | 'Needs Attention'
+  | 'Inspection Pending';
+
+export const DISPLAY_STATUS_OPTIONS: DisplayEquipmentStatus[] = [
+  'Safe',
+  'Needs Attention',
+  'Inspection Pending',
+];
+
+export function getDisplayStatus(status: EquipmentStatus): DisplayEquipmentStatus {
+  switch (status) {
+    case 'Compliant':
+      return 'Safe';
+    case 'Due Soon':
+      return 'Inspection Pending';
+    case 'Overdue':
+    case 'Out of Service':
+      return 'Needs Attention';
+  }
+}
+
+export const DISPLAY_STATUS_BADGE_CLASSES: Record<DisplayEquipmentStatus, string> = {
+  Safe: 'bg-safe-50 text-safe-700 ring-safe-200 dark:bg-safe-900/40 dark:text-safe-300 dark:ring-safe-800/70',
+  'Inspection Pending':
+    'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/70',
+  'Needs Attention':
+    'bg-red-50 text-red-700 ring-red-200 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-800/70',
+};
+
 export const STATUS_BADGE_CLASSES: Record<EquipmentStatus, string> = {
-  Compliant: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/70',
-  'Due Soon': 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/70',
-  Overdue: 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-800/70',
-  'Out of Service': 'bg-slate-100 text-slate-700 ring-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
+  Compliant: DISPLAY_STATUS_BADGE_CLASSES.Safe,
+  'Due Soon': DISPLAY_STATUS_BADGE_CLASSES['Inspection Pending'],
+  Overdue: DISPLAY_STATUS_BADGE_CLASSES['Needs Attention'],
+  'Out of Service': DISPLAY_STATUS_BADGE_CLASSES['Needs Attention'],
 };
 
 export const PRIORITY_BADGE_CLASSES: Record<IssuePriority, string> = {

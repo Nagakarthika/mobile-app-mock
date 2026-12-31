@@ -8,9 +8,16 @@ import {
   ClipboardCheck,
   Calendar,
 } from 'lucide-react';
-import type { Equipment, EquipmentCategory, EquipmentStatus } from '../types/equipment';
+import type { Equipment, EquipmentCategory } from '../types/equipment';
 import { EQUIPMENT_CATEGORIES, FEATURED_CATEGORIES } from '../data/seedData';
-import { exportEquipmentCSV, formatDate, formatRelativeDue } from '../utils/helpers';
+import {
+  DISPLAY_STATUS_OPTIONS,
+  type DisplayEquipmentStatus,
+  exportEquipmentCSV,
+  formatDate,
+  formatRelativeDue,
+  getDisplayStatus,
+} from '../utils/helpers';
 import { CategoryIconBox, StatusBadge } from '../components/ui/Badges';
 
 interface EquipmentViewProps {
@@ -20,12 +27,9 @@ interface EquipmentViewProps {
   onInspectAsset: (equipmentId: string) => void;
 }
 
-const STATUS_FILTERS: ('All' | EquipmentStatus)[] = [
+const STATUS_FILTERS: ('All' | DisplayEquipmentStatus)[] = [
   'All',
-  'Overdue',
-  'Due Soon',
-  'Compliant',
-  'Out of Service',
+  ...DISPLAY_STATUS_OPTIONS,
 ];
 
 export function EquipmentView({
@@ -35,13 +39,13 @@ export function EquipmentView({
   onInspectAsset,
 }: EquipmentViewProps) {
   const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'All' | EquipmentStatus>('All');
+  const [statusFilter, setStatusFilter] = useState<'All' | DisplayEquipmentStatus>('All');
   const [categoryFilter, setCategoryFilter] = useState<'All' | EquipmentCategory>('All');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return equipment.filter((e) => {
-      if (statusFilter !== 'All' && e.status !== statusFilter) return false;
+      if (statusFilter !== 'All' && getDisplayStatus(e.status) !== statusFilter) return false;
       if (categoryFilter !== 'All' && e.category !== categoryFilter) return false;
       if (!q) return true;
       return (
@@ -175,14 +179,22 @@ export function EquipmentView({
             const count =
               st === 'All'
                 ? equipment.length
-                : equipment.filter((e) => e.status === st).length;
+                : equipment.filter((e) => getDisplayStatus(e.status) === st).length;
+            const activeClass =
+              st === 'Safe'
+                ? 'bg-safe-600 text-white shadow-xs'
+                : st === 'Needs Attention'
+                  ? 'bg-red-600 text-white shadow-xs'
+                  : st === 'Inspection Pending'
+                    ? 'bg-amber-500 text-white shadow-xs'
+                    : 'bg-brand-600 text-white shadow-xs';
             return (
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                   active
-                    ? 'bg-brand-600 text-white shadow-xs'
+                    ? activeClass
                     : 'bg-slate-100 text-slate-600 hover:bg-brand-50 hover:text-brand-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >

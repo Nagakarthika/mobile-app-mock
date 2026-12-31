@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import type { Equipment, EquipmentCategory, EquipmentStatus } from '../types/equipment';
-import { EQUIPMENT_CATEGORIES, deriveStatus } from '../data/seedData';
+import { EQUIPMENT_CATEGORIES } from '../data/seedData';
 import { addDays, generateId, todayISO } from '../utils/helpers';
 
 interface AddEquipmentModalProps {
@@ -15,7 +15,6 @@ interface AddEquipmentModalProps {
 export function AddEquipmentModal({
   open,
   editingEquipment,
-  dueSoonWindowDays,
   onClose,
   onSave,
 }: AddEquipmentModalProps) {
@@ -75,11 +74,6 @@ export function AddEquipmentModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!tag.trim() || !name.trim() || !location.trim()) return;
-    const computedStatus =
-      status === 'Out of Service'
-        ? 'Out of Service'
-        : deriveStatus(nextInspectionDate, status, dueSoonWindowDays);
-
     onSave({
       id: editingEquipment?.id ?? generateId('eq'),
       tag: tag.trim().toUpperCase(),
@@ -96,7 +90,7 @@ export function AddEquipmentModal({
       nextInspectionDate,
       inspectionIntervalDays: Math.max(1, Number(intervalDays) || 30),
       expiryDate: expiryDate || undefined,
-      status: computedStatus,
+      status: status === 'Out of Service' ? 'Out of Service' : status,
       notes: notes.trim() || undefined,
     });
     onClose();
@@ -265,17 +259,16 @@ export function AddEquipmentModal({
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Service State
+                Equipment Status
               </label>
               <select
-                value={status === 'Out of Service' ? 'Out of Service' : 'Active'}
-                onChange={(e) =>
-                  setStatus(e.target.value === 'Out of Service' ? 'Out of Service' : 'Compliant')
-                }
+                value={status}
+                onChange={(e) => setStatus(e.target.value as EquipmentStatus)}
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
               >
-                <option value="Active">In Service (Auto)</option>
-                <option value="Out of Service">Out of Service</option>
+                <option value="Compliant">Safe</option>
+                <option value="Due Soon">Inspection Pending</option>
+                <option value="Overdue">Needs Attention</option>
               </select>
             </div>
           </div>
