@@ -52,7 +52,9 @@ export function InspectView({
   const [inspectorName, setInspectorName] = useState(defaultInspectorName);
   const [inspectionDate, setInspectionDate] = useState(todayISO());
   const [inspectionType, setInspectionType] = useState<(typeof INSPECTION_TYPES)[number]>('Routine Check');
-  const [notes, setNotes] = useState('');
+  const [observations, setObservations] = useState('');
+  const [comments, setComments] = useState('');
+  const [maintenanceNotes, setMaintenanceNotes] = useState('');
   const [results, setResults] = useState<Record<string, CheckResult>>({});
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
   const [submittedRecord, setSubmittedRecord] = useState<InspectionRecord | null>(null);
@@ -76,7 +78,9 @@ export function InspectView({
     });
     setResults(initial);
     setItemNotes({});
-    setNotes('');
+    setObservations('');
+    setComments('');
+    setMaintenanceNotes('');
     setInspectionDate(todayISO());
     setInspectionType('Routine Check');
   }, [selectedAsset?.id]);
@@ -95,8 +99,12 @@ export function InspectView({
   const answeredCount = passCount + failedCount + naCount;
   const progressPercent =
     checklist.length === 0 ? 100 : Math.round((answeredCount / checklist.length) * 100);
+  const hasAdditionalNotes =
+    observations.trim().length > 0 ||
+    comments.trim().length > 0 ||
+    maintenanceNotes.trim().length > 0;
   const computedOutcome: InspectionOutcome =
-    failedCount > 0 ? 'Fail' : notes.trim().length > 0 ? 'Pass with Notes' : 'Pass';
+    failedCount > 0 ? 'Fail' : hasAdditionalNotes ? 'Pass with Notes' : 'Pass';
 
   const handleTagLookup = (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,10 +129,12 @@ export function InspectView({
 
     const combinedNotes = [
       `[${inspectionType}]`,
-      notes.trim(),
+      observations.trim() ? `Observations: ${observations.trim()}` : '',
+      comments.trim() ? `Comments: ${comments.trim()}` : '',
+      maintenanceNotes.trim() ? `Maintenance: ${maintenanceNotes.trim()}` : '',
     ]
       .filter(Boolean)
-      .join(' ');
+      .join(' | ');
 
     const record: InspectionRecord = {
       id: generateId('ins'),
@@ -139,6 +149,9 @@ export function InspectView({
       outcome: computedOutcome,
       items,
       notes: combinedNotes,
+      observations: observations.trim() || undefined,
+      comments: comments.trim() || undefined,
+      maintenanceNotes: maintenanceNotes.trim() || undefined,
       failedCount,
     };
 
@@ -582,17 +595,43 @@ export function InspectView({
           </h2>
         </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Overall Inspection Notes (optional)
-          </label>
-          <textarea
-            rows={3}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Record observations, replacements performed, or follow-up recommendations..."
-            className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
-          />
+        <div className="grid grid-cols-1 gap-4">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Inspection Observations (optional)
+            </label>
+            <textarea
+              rows={2}
+              value={observations}
+              onChange={(e) => setObservations(e.target.value)}
+              placeholder="Note visual condition, wear, signage clarity, or environmental factors..."
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Additional Comments (optional)
+            </label>
+            <textarea
+              rows={2}
+              value={comments}
+              onChange={(e) => setComments(e.target.value)}
+              placeholder="General remarks, team feedback, or follow-up reminders..."
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Maintenance Notes (optional)
+            </label>
+            <textarea
+              rows={2}
+              value={maintenanceNotes}
+              onChange={(e) => setMaintenanceNotes(e.target.value)}
+              placeholder="Parts replaced, vendor service needed, calibration, or recharge schedule..."
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
+            />
+          </div>
         </div>
 
         {failedCount > 0 && (

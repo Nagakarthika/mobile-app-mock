@@ -203,8 +203,31 @@ export function ReportsView({
               <div className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                 {formatDate(ins.date)} • Inspector: {ins.inspectorName} • {ins.location}
               </div>
-              {ins.notes && (
-                <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">{ins.notes}</p>
+              {(ins.observations || ins.comments || ins.maintenanceNotes) ? (
+                <div className="mt-2.5 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+                  {ins.observations && (
+                    <div className="rounded-lg bg-blue-50/70 p-2.5 text-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
+                      <span className="font-bold text-brand-700 dark:text-brand-300">Observations: </span>
+                      {ins.observations}
+                    </div>
+                  )}
+                  {ins.comments && (
+                    <div className="rounded-lg bg-slate-50 p-2.5 text-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
+                      <span className="font-bold text-slate-800 dark:text-slate-200">Comments: </span>
+                      {ins.comments}
+                    </div>
+                  )}
+                  {ins.maintenanceNotes && (
+                    <div className="rounded-lg bg-amber-50/70 p-2.5 text-slate-700 dark:bg-amber-950/30 dark:text-slate-300">
+                      <span className="font-bold text-amber-800 dark:text-amber-300">Maintenance: </span>
+                      {ins.maintenanceNotes}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                ins.notes && (
+                  <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">{ins.notes}</p>
+                )
               )}
             </div>
           ))}

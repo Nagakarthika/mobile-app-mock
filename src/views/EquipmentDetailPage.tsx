@@ -334,8 +334,30 @@ export function EquipmentDetailPage({
                       Inspector: {h.inspectorName}
                       {h.failedCount > 0 ? ` • ${h.failedCount} failed check${h.failedCount > 1 ? 's' : ''}` : ''}
                     </div>
-                    {h.notes && (
-                      <p className="mt-1.5 text-xs text-slate-700 dark:text-slate-300">{h.notes}</p>
+                    {(h.observations || h.comments || h.maintenanceNotes) ? (
+                      <div className="mt-2 space-y-1.5 text-xs">
+                        {h.observations && (
+                          <div className="text-slate-700 dark:text-slate-300">
+                            <strong className="text-brand-700 dark:text-brand-300">Observations:</strong>{' '}
+                            {h.observations}
+                          </div>
+                        )}
+                        {h.comments && (
+                          <div className="text-slate-700 dark:text-slate-300">
+                            <strong>Comments:</strong> {h.comments}
+                          </div>
+                        )}
+                        {h.maintenanceNotes && (
+                          <div className="text-slate-700 dark:text-slate-300">
+                            <strong className="text-amber-700 dark:text-amber-300">Maintenance:</strong>{' '}
+                            {h.maintenanceNotes}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      h.notes && (
+                        <p className="mt-1.5 text-xs text-slate-700 dark:text-slate-300">{h.notes}</p>
+                      )
                     )}
                   </div>
                 ))}

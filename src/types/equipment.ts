@@ -83,6 +83,9 @@ export interface InspectionRecord {
   outcome: InspectionOutcome;
   items: InspectionItemRecord[];
   notes: string;
+  observations?: string;
+  comments?: string;
+  maintenanceNotes?: string;
   failedCount: number;
 }
 
