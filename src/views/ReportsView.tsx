@@ -7,6 +7,8 @@ import {
   formatDate,
   formatRelativeDue,
   getDaysUntil,
+  getFindingPriority,
+  getFindingPriorityMeta,
 } from '../utils/helpers';
 import { OutcomeBadge, StatusBadge } from '../components/ui/Badges';
 
@@ -198,7 +200,16 @@ export function ReportsView({
                     {ins.equipmentName}
                   </span>
                 </div>
-                <OutcomeBadge outcome={ins.outcome} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-inset ${
+                      getFindingPriorityMeta(getFindingPriority(ins.failedCount)).badgeClass
+                    }`}
+                  >
+                    {getFindingPriority(ins.failedCount)} Priority
+                  </span>
+                  <OutcomeBadge outcome={ins.outcome} />
+                </div>
               </div>
               <div className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                 {formatDate(ins.date)} • Inspector: {ins.inspectorName} • {ins.location}

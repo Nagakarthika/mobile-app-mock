@@ -12,7 +12,7 @@ import {
   MinusCircle,
 } from 'lucide-react';
 import type { Equipment, InspectionRecord, NavTab } from '../types/equipment';
-import { formatDate, getDisplayStatus } from '../utils/helpers';
+import { formatDate, getDisplayStatus, getFindingPriority, getFindingPriorityMeta } from '../utils/helpers';
 import { StatusBadge } from '../components/ui/Badges';
 
 interface InspectionResultViewProps {
@@ -46,6 +46,8 @@ export function InspectionResultView({
     : missingItems.length > 0
       ? 'Needs Attention'
       : 'Safe';
+  const findingPriority = getFindingPriority(missingItems.length);
+  const priorityMeta = getFindingPriorityMeta(findingPriority);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -147,6 +149,25 @@ export function InspectionResultView({
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           )}
+        </div>
+
+        {/* Finding Priority Level */}
+        <div
+          className={`mt-4 flex flex-col gap-2 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between ${priorityMeta.panelClass}`}
+        >
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              Finding Priority Level
+            </div>
+            <p className="mt-0.5 text-xs text-slate-700 dark:text-slate-200">
+              {priorityMeta.description}
+            </p>
+          </div>
+          <span
+            className={`inline-flex w-fit shrink-0 items-center rounded-full px-3 py-1 text-xs font-extrabold ring-1 ring-inset ${priorityMeta.badgeClass}`}
+          >
+            {priorityMeta.label}
+          </span>
         </div>
       </section>
 

@@ -19,6 +19,7 @@ import {
   addDays,
   computeComplianceRate,
   generateId,
+  getFindingPriority,
   todayISO,
 } from './utils/helpers';
 import { Sidebar } from './components/layout/Sidebar';
@@ -170,7 +171,7 @@ export function App() {
           description: `Failed checklist item(s): ${failedLabels}.${
             record.notes ? ` Notes: ${record.notes}` : ''
           }`,
-          priority: record.failedCount >= 2 ? 'Critical' : 'High',
+          priority: getFindingPriority(record.failedCount),
           status: 'Open',
           assignedTo: prev.settings.inspectorName,
           createdAt: todayISO(),

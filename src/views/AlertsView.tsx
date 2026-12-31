@@ -24,11 +24,16 @@ export function AlertsView({
   onInspectAsset,
 }: AlertsViewProps) {
   const [filter, setFilter] = useState<'Active' | 'All' | 'Resolved'>('Active');
+  const [priorityFilter, setPriorityFilter] = useState<'All' | 'High' | 'Medium' | 'Low'>('All');
 
   const overdueAssets = equipment.filter((e) => e.status === 'Overdue');
+  const normalizePriority = (p: IssueTicket['priority']): 'High' | 'Medium' | 'Low' =>
+    p === 'Critical' ? 'High' : p;
+
   const filteredIssues = issues.filter((i) => {
-    if (filter === 'Active') return i.status !== 'Resolved';
-    if (filter === 'Resolved') return i.status === 'Resolved';
+    if (filter === 'Active' && i.status === 'Resolved') return false;
+    if (filter === 'Resolved' && i.status !== 'Resolved') return false;
+    if (priorityFilter !== 'All' && normalizePriority(i.priority) !== priorityFilter) return false;
     return true;
   });
 
@@ -66,20 +71,50 @@ export function AlertsView({
       </div>
 
       {/* Filter pills */}
-      <div className="flex gap-1.5">
-        {(['Active', 'Resolved', 'All'] as const).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setFilter(tab)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-              filter === tab
-                ? 'bg-slate-900 text-white dark:bg-brand-600'
-                : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700'
-            }`}
-          >
-            {tab}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-1.5">
+          {(['Active', 'Resolved', 'All'] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setFilter(tab)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                filter === tab
+                  ? 'bg-slate-900 text-white dark:bg-brand-600'
+                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11px] font-semibold text-slate-500">Priority:</span>
+          {(['All', 'High', 'Medium', 'Low'] as const).map((p) => {
+            const active = priorityFilter === p;
+            const activeCls =
+              p === 'High'
+                ? 'bg-red-600 text-white'
+                : p === 'Medium'
+                  ? 'bg-amber-500 text-white'
+                  : p === 'Low'
+                    ? 'bg-safe-600 text-white'
+                    : 'bg-brand-600 text-white';
+            return (
+              <button
+                key={p}
+                onClick={() => setPriorityFilter(p)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                  active
+                    ? activeCls
+                    : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700'
+                }`}
+              >
+                {p}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Issue Tickets */}

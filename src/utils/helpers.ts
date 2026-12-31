@@ -89,11 +89,56 @@ export const STATUS_BADGE_CLASSES: Record<EquipmentStatus, string> = {
   'Out of Service': DISPLAY_STATUS_BADGE_CLASSES['Needs Attention'],
 };
 
+export type FindingPriority = 'High' | 'Medium' | 'Low';
+
+export function getFindingPriority(failedCount: number): FindingPriority {
+  if (failedCount >= 2) return 'High';
+  if (failedCount === 1) return 'Medium';
+  return 'Low';
+}
+
+export function getFindingPriorityMeta(priority: FindingPriority): {
+  label: string;
+  description: string;
+  badgeClass: string;
+  panelClass: string;
+} {
+  switch (priority) {
+    case 'High':
+      return {
+        label: 'High Priority',
+        description: 'Multiple failed inspection findings — immediate corrective action required.',
+        badgeClass:
+          'bg-red-100 text-red-800 ring-red-300 dark:bg-red-950/80 dark:text-red-300 dark:ring-red-800',
+        panelClass:
+          'border-red-200 bg-red-50/70 dark:border-red-900/60 dark:bg-red-950/30',
+      };
+    case 'Medium':
+      return {
+        label: 'Medium Priority',
+        description: 'One failed inspection finding — schedule repair or follow-up promptly.',
+        badgeClass:
+          'bg-amber-100 text-amber-800 ring-amber-300 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-800',
+        panelClass:
+          'border-amber-200 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/30',
+      };
+    case 'Low':
+      return {
+        label: 'Low Priority',
+        description: 'No failed findings — continue routine scheduled inspections.',
+        badgeClass:
+          'bg-safe-100 text-safe-800 ring-safe-300 dark:bg-safe-900/50 dark:text-safe-300 dark:ring-safe-800',
+        panelClass:
+          'border-green-200 bg-safe-50/70 dark:border-safe-900/60 dark:bg-safe-950/20',
+      };
+  }
+}
+
 export const PRIORITY_BADGE_CLASSES: Record<IssuePriority, string> = {
   Critical: 'bg-red-100 text-red-800 ring-red-300 dark:bg-red-950/80 dark:text-red-300 dark:ring-red-800',
-  High: 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:ring-orange-800/70',
-  Medium: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/70',
-  Low: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800/70',
+  High: 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-800/70',
+  Medium: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/70',
+  Low: 'bg-safe-50 text-safe-700 ring-safe-200 dark:bg-safe-900/40 dark:text-safe-300 dark:ring-safe-800/70',
 };
 
 export const ISSUE_STATUS_CLASSES: Record<IssueStatus, string> = {
