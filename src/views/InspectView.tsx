@@ -81,9 +81,20 @@ export function InspectView({
     setInspectionType('Routine Check');
   }, [selectedAsset?.id]);
 
+  const handleMarkAllYes = () => {
+    const next: Record<string, CheckResult> = {};
+    checklist.forEach((c) => {
+      next[c.id] = 'pass';
+    });
+    setResults(next);
+  };
+
   const passCount = checklist.filter((c) => results[c.id] === 'pass').length;
   const failedCount = checklist.filter((c) => results[c.id] === 'fail').length;
   const naCount = checklist.filter((c) => results[c.id] === 'na').length;
+  const answeredCount = passCount + failedCount + naCount;
+  const progressPercent =
+    checklist.length === 0 ? 100 : Math.round((answeredCount / checklist.length) * 100);
   const computedOutcome: InspectionOutcome =
     failedCount > 0 ? 'Fail' : notes.trim().length > 0 ? 'Pass with Notes' : 'Pass';
 
@@ -317,7 +328,7 @@ export function InspectView({
             </p>
           </div>
           <div className="rounded-2xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xs">
-            {passCount} Pass • {failedCount} Fail • {naCount} N/A
+            {passCount} Yes • {failedCount} No • {naCount} N/A
           </div>
         </div>
       </div>
@@ -446,18 +457,37 @@ export function InspectView({
 
       {/* SECTION 3: Structured Inspection Questions */}
       <section className="rounded-2xl border border-blue-100 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
               3
             </span>
             <h2 className="text-sm font-bold uppercase tracking-wide text-slate-800 dark:text-white">
-              Inspection Questions ({checklist.length})
+              Inspection Questions ({answeredCount}/{checklist.length})
             </h2>
           </div>
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Select Pass, Fail, or N/A for each question
-          </span>
+          <button
+            type="button"
+            onClick={handleMarkAllYes}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-safe-50 px-3 py-1.5 text-xs font-semibold text-safe-700 ring-1 ring-safe-200 transition hover:bg-safe-100 dark:bg-safe-900/40 dark:text-safe-300 dark:ring-safe-800"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            Mark All Yes
+          </button>
+        </div>
+
+        {/* Completion Progress Bar */}
+        <div className="mb-4">
+          <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <span>Select Yes, No, or Not Applicable for each question</span>
+            <span className="font-bold text-brand-700 dark:text-brand-300">{progressPercent}% complete</span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-blue-50 dark:bg-slate-800">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-brand-600 to-safe-500 transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
         </div>
 
         <div className="space-y-3">
@@ -474,8 +504,8 @@ export function InspectView({
                       : 'border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-950/30'
                 }`}
               >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0 flex-1">
+                <div className="space-y-3">
+                  <div className="min-w-0">
                     <div className="text-sm font-semibold text-slate-900 dark:text-white">
                       Q{idx + 1}. {item.label}
                     </div>
@@ -483,42 +513,45 @@ export function InspectView({
                       {item.guidance}
                     </p>
                   </div>
-                  <div className="flex shrink-0 gap-1.5">
+                  <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => setResults((p) => ({ ...p, [item.id]: 'pass' }))}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                      aria-pressed={val === 'pass'}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold transition active:scale-[0.98] ${
                         val === 'pass'
-                          ? 'bg-safe-600 text-white shadow-sm'
-                          : 'bg-slate-100 text-slate-600 hover:bg-safe-50 dark:bg-slate-800 dark:text-slate-300'
+                          ? 'bg-safe-600 text-white shadow-sm ring-2 ring-safe-600/25'
+                          : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-safe-50 hover:text-safe-700 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700'
                       }`}
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Pass
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      Yes
                     </button>
                     <button
                       type="button"
                       onClick={() => setResults((p) => ({ ...p, [item.id]: 'fail' }))}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                      aria-pressed={val === 'fail'}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold transition active:scale-[0.98] ${
                         val === 'fail'
-                          ? 'bg-red-600 text-white shadow-sm'
-                          : 'bg-slate-100 text-slate-600 hover:bg-red-50 dark:bg-slate-800 dark:text-slate-300'
+                          ? 'bg-red-600 text-white shadow-sm ring-2 ring-red-600/25'
+                          : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-red-50 hover:text-red-700 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700'
                       }`}
                     >
-                      <XCircle className="h-3.5 w-3.5" />
-                      Fail
+                      <XCircle className="h-4 w-4 shrink-0" />
+                      No
                     </button>
                     <button
                       type="button"
                       onClick={() => setResults((p) => ({ ...p, [item.id]: 'na' }))}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                      aria-pressed={val === 'na'}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-bold transition active:scale-[0.98] ${
                         val === 'na'
-                          ? 'bg-slate-700 text-white shadow-sm'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                          ? 'bg-slate-700 text-white shadow-sm ring-2 ring-slate-700/25'
+                          : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700'
                       }`}
                     >
-                      <MinusCircle className="h-3.5 w-3.5" />
-                      N/A
+                      <MinusCircle className="h-4 w-4 shrink-0" />
+                      <span className="truncate">Not Applicable</span>
                     </button>
                   </div>
                 </div>
@@ -528,7 +561,7 @@ export function InspectView({
                     onChange={(e) =>
                       setItemNotes((p) => ({ ...p, [item.id]: e.target.value }))
                     }
-                    placeholder="Describe the issue observed for this question..."
+                    placeholder="Describe the issue observed (since you selected No)..."
                     className="mt-3 w-full rounded-xl border border-red-200 bg-white px-3 py-2 text-xs focus:border-red-500 focus:outline-none dark:border-red-900 dark:bg-slate-950"
                   />
                 )}
