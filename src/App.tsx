@@ -1,0 +1,353 @@
+import { useState, useEffect, useCallback } from 'react';
+import type {
+  AppSettings,
+  AppState,
+  Equipment,
+  InspectionRecord,
+  IssueStatus,
+  IssueTicket,
+  NavTab,
+} from './types/equipment';
+import {
+  INITIAL_EQUIPMENT,
+  INITIAL_INSPECTIONS,
+  INITIAL_ISSUES,
+  INITIAL_SETTINGS,
+  deriveStatus,
+} from './data/seedData';
+import {
+  addDays,
+  computeComplianceRate,
+  generateId,
+  todayISO,
+} from './utils/helpers';
+import { Sidebar } from './components/layout/Sidebar';
+import { MobileHeader } from './components/layout/MobileHeader';
+import { BottomNav } from './components/layout/BottomNav';
+import { AddEquipmentModal } from './components/AddEquipmentModal';
+import { EquipmentDetailDrawer } from './components/EquipmentDetailDrawer';
+import { DashboardView } from './views/DashboardView';
+import { EquipmentView } from './views/EquipmentView';
+import { InspectView } from './views/InspectView';
+import { AlertsView } from './views/AlertsView';
+import { ReportsView } from './views/ReportsView';
+import { SettingsView } from './views/SettingsView';
+
+const STORAGE_KEY = 'equipsafe_state_v1';
+
+function loadInitialState(): AppState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as AppState;
+      if (parsed && Array.isArray(parsed.equipment) && parsed.settings) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Ignore corrupted storage and fall back to seed data
+  }
+  return {
+    equipment: INITIAL_EQUIPMENT,
+    inspections: INITIAL_INSPECTIONS,
+    issues: INITIAL_ISSUES,
+    settings: INITIAL_SETTINGS,
+  };
+}
+
+export function App() {
+  const [state, setState] = useState<AppState>(loadInitialState);
+  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingEquipment, setEditingEquipment] = useState<Equipment | null>(null);
+  const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
+  const [inspectAssetId, setInspectAssetId] = useState<string | null>(null);
+
+  // Persist to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Storage quota exceeded or disabled
+    }
+  }, [state]);
+
+  // Apply light/dark theme class on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (state.settings.theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [state.settings.theme]);
+
+  const toggleTheme = () => {
+    setState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        theme: prev.settings.theme === 'dark' ? 'light' : 'dark',
+      },
+    }));
+  };
+
+  const handleSaveEquipment = (saved: Equipment) => {
+    setState((prev) => {
+      const exists = prev.equipment.some((e) => e.id === saved.id);
+      const equipment = exists
+        ? prev.equipment.map((e) => (e.id === saved.id ? saved : e))
+        : [saved, ...prev.equipment];
+      return { ...prev, equipment };
+    });
+    setEditingEquipment(null);
+  };
+
+  const handleDeleteEquipment = (equipmentId: string) => {
+    setState((prev) => ({
+      ...prev,
+      equipment: prev.equipment.filter((e) => e.id !== equipmentId),
+    }));
+  };
+
+  const handleInspectAsset = (equipmentId: string) => {
+    setInspectAssetId(equipmentId);
+    setActiveTab('inspect');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleClearInitialAsset = useCallback(() => {
+    setInspectAssetId(null);
+  }, []);
+
+  const handleCompleteInspection = (record: InspectionRecord, markOutOfService: boolean) => {
+    setState((prev) => {
+      const target = prev.equipment.find((e) => e.id === record.equipmentId);
+      const nextDue = target
+        ? addDays(record.date, target.inspectionIntervalDays)
+        : addDays(record.date, 30);
+
+      const updatedEquipment = prev.equipment.map((eq) => {
+        if (eq.id !== record.equipmentId) return eq;
+        const nextStatus = markOutOfService
+          ? 'Out of Service'
+          : deriveStatus(nextDue, 'Compliant', prev.settings.dueSoonWindowDays);
+        return {
+          ...eq,
+          lastInspectionDate: record.date,
+          nextInspectionDate: nextDue,
+          status: nextStatus,
+        };
+      });
+
+      let newIssues: IssueTicket[] = prev.issues;
+      if (record.failedCount > 0) {
+        const failedLabels = record.items
+          .filter((i) => i.result === 'fail')
+          .map((i) => i.label)
+          .join(', ');
+        const ticket: IssueTicket = {
+          id: generateId('iss'),
+          equipmentId: record.equipmentId,
+          equipmentTag: record.equipmentTag,
+          equipmentName: record.equipmentName,
+          category: record.category,
+          location: record.location,
+          title: `Failed inspection (${record.failedCount} item${record.failedCount > 1 ? 's' : ''})`,
+          description: `Failed checklist item(s): ${failedLabels}.${
+            record.notes ? ` Notes: ${record.notes}` : ''
+          }`,
+          priority: record.failedCount >= 2 ? 'Critical' : 'High',
+          status: 'Open',
+          assignedTo: prev.settings.inspectorName,
+          createdAt: todayISO(),
+          sourceInspectionId: record.id,
+        };
+        newIssues = [ticket, ...prev.issues];
+      }
+
+      return {
+        ...prev,
+        equipment: updatedEquipment,
+        inspections: [record, ...prev.inspections],
+        issues: newIssues,
+      };
+    });
+  };
+
+  const handleUpdateIssueStatus = (
+    issueId: string,
+    nextStatus: IssueStatus,
+    resolutionNotes?: string
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      issues: prev.issues.map((iss) =>
+        iss.id === issueId
+          ? {
+              ...iss,
+              status: nextStatus,
+              resolvedAt: nextStatus === 'Resolved' ? todayISO() : undefined,
+              resolutionNotes:
+                nextStatus === 'Resolved'
+                  ? resolutionNotes ?? iss.resolutionNotes
+                  : iss.resolutionNotes,
+            }
+          : iss
+      ),
+    }));
+  };
+
+  const handleSaveSettings = (nextSettings: AppSettings) => {
+    setState((prev) => ({
+      ...prev,
+      settings: nextSettings,
+      equipment: prev.equipment.map((eq) => ({
+        ...eq,
+        status: deriveStatus(eq.nextInspectionDate, eq.status, nextSettings.dueSoonWindowDays),
+      })),
+    }));
+  };
+
+  const handleResetDemoData = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    setState({
+      equipment: INITIAL_EQUIPMENT,
+      inspections: INITIAL_INSPECTIONS,
+      issues: INITIAL_ISSUES,
+      settings: INITIAL_SETTINGS,
+    });
+    setActiveTab('dashboard');
+  };
+
+  const complianceRate = computeComplianceRate(state.equipment);
+  const openIssueCount = state.issues.filter((i) => i.status !== 'Resolved').length;
+  const overdueCount = state.equipment.filter((e) => e.status === 'Overdue').length;
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <Sidebar
+        activeTab={activeTab}
+        onSelect={setActiveTab}
+        openIssueCount={openIssueCount}
+        overdueCount={overdueCount}
+        complianceRate={complianceRate}
+        facilityName={state.settings.facilityName}
+        inspectorName={state.settings.inspectorName}
+        inspectorRole={state.settings.inspectorRole}
+        theme={state.settings.theme}
+        onToggleTheme={toggleTheme}
+        onQuickAdd={() => {
+          setEditingEquipment(null);
+          setIsAddModalOpen(true);
+        }}
+      />
+
+      <div className="flex min-h-screen flex-col lg:pl-64">
+        <MobileHeader
+          title="EquipSafe"
+          subtitle={state.settings.facilityName}
+          theme={state.settings.theme}
+          onToggleTheme={toggleTheme}
+          onSelect={setActiveTab}
+        />
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7">
+          {activeTab === 'dashboard' && (
+            <DashboardView
+              equipment={state.equipment}
+              inspections={state.inspections}
+              issues={state.issues}
+              onNavigate={setActiveTab}
+              onInspectAsset={handleInspectAsset}
+              onViewAsset={setSelectedEquipment}
+              onQuickAdd={() => {
+                setEditingEquipment(null);
+                setIsAddModalOpen(true);
+              }}
+            />
+          )}
+
+          {activeTab === 'equipment' && (
+            <EquipmentView
+              equipment={state.equipment}
+              onQuickAdd={() => {
+                setEditingEquipment(null);
+                setIsAddModalOpen(true);
+              }}
+              onViewAsset={setSelectedEquipment}
+              onInspectAsset={handleInspectAsset}
+            />
+          )}
+
+          {activeTab === 'inspect' && (
+            <InspectView
+              equipment={state.equipment}
+              initialAssetId={inspectAssetId}
+              defaultInspectorName={state.settings.inspectorName}
+              onCompleteInspection={handleCompleteInspection}
+              onClearInitialAsset={handleClearInitialAsset}
+            />
+          )}
+
+          {activeTab === 'alerts' && (
+            <AlertsView
+              issues={state.issues}
+              equipment={state.equipment}
+              onUpdateIssueStatus={handleUpdateIssueStatus}
+              onInspectAsset={handleInspectAsset}
+            />
+          )}
+
+          {activeTab === 'reports' && (
+            <ReportsView
+              equipment={state.equipment}
+              inspections={state.inspections}
+              onInspectAsset={handleInspectAsset}
+            />
+          )}
+
+          {activeTab === 'settings' && (
+            <SettingsView
+              settings={state.settings}
+              fullState={state}
+              onSaveSettings={handleSaveSettings}
+              onResetDemoData={handleResetDemoData}
+            />
+          )}
+        </main>
+      </div>
+
+      <BottomNav
+        activeTab={activeTab}
+        onSelect={setActiveTab}
+        openIssueCount={openIssueCount}
+      />
+
+      <AddEquipmentModal
+        open={isAddModalOpen}
+        editingEquipment={editingEquipment}
+        dueSoonWindowDays={state.settings.dueSoonWindowDays}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setEditingEquipment(null);
+        }}
+        onSave={handleSaveEquipment}
+      />
+
+      <EquipmentDetailDrawer
+        equipment={selectedEquipment}
+        history={state.inspections}
+        onClose={() => setSelectedEquipment(null)}
+        onInspect={handleInspectAsset}
+        onEdit={(eq) => {
+          setEditingEquipment(eq);
+          setIsAddModalOpen(true);
+        }}
+        onDelete={handleDeleteEquipment}
+      />
+    </div>
+  );
+}
+
+export default App;
