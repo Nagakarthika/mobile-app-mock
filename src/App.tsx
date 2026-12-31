@@ -378,6 +378,8 @@ export function App() {
                   defaultInspectorName={state.settings.inspectorName}
                   onCompleteInspection={handleCompleteInspection}
                   onClearInitialAsset={handleClearInitialAsset}
+                  onNavigate={navigateTo}
+                  onViewAsset={handleViewAsset}
                 />
               )}
 

@@ -20,10 +20,12 @@ import type {
   InspectionItemRecord,
   InspectionOutcome,
   InspectionRecord,
+  NavTab,
 } from '../types/equipment';
 import { CHECKLIST_TEMPLATES } from '../data/seedData';
 import { formatDate, formatRelativeDue, generateId, todayISO } from '../utils/helpers';
 import { CategoryIconBox, StatusBadge } from '../components/ui/Badges';
+import { InspectionResultView } from './InspectionResultView';
 
 interface InspectViewProps {
   equipment: Equipment[];
@@ -31,6 +33,8 @@ interface InspectViewProps {
   defaultInspectorName: string;
   onCompleteInspection: (record: InspectionRecord, markOutOfService: boolean) => void;
   onClearInitialAsset: () => void;
+  onNavigate?: (tab: NavTab) => void;
+  onViewAsset?: (equipment: Equipment) => void;
 }
 
 const INSPECTION_TYPES = [
@@ -46,6 +50,8 @@ export function InspectView({
   defaultInspectorName,
   onCompleteInspection,
   onClearInitialAsset,
+  onNavigate,
+  onViewAsset,
 }: InspectViewProps) {
   const [selectedId, setSelectedId] = useState<string | null>(initialAssetId ?? null);
   const [tagLookup, setTagLookup] = useState('');
@@ -214,73 +220,18 @@ export function InspectView({
     setSelectedId(null);
   };
 
-  // Confirmation screen
+  // Dedicated Inspection Result Page
   if (submittedRecord) {
+    const updatedEquipment =
+      equipment.find((e) => e.id === submittedRecord.equipmentId) ?? null;
     return (
-      <div className="mx-auto max-w-lg rounded-3xl border border-blue-100 bg-white p-6 text-center shadow-soft dark:border-slate-800 dark:bg-slate-900 sm:p-8">
-        <div
-          className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${
-            submittedRecord.outcome === 'Fail'
-              ? 'bg-red-100 text-red-600 dark:bg-red-950/70 dark:text-red-400'
-              : 'bg-safe-100 text-safe-600 dark:bg-safe-900/60 dark:text-safe-400'
-          }`}
-        >
-          {submittedRecord.outcome === 'Fail' ? (
-            <AlertTriangle className="h-7 w-7" />
-          ) : (
-            <CheckCircle2 className="h-7 w-7" />
-          )}
-        </div>
-        <h2 className="mt-4 text-xl font-extrabold text-slate-900 dark:text-white">
-          Inspection Recorded
-        </h2>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {submittedRecord.equipmentTag} — {submittedRecord.equipmentName}
-        </p>
-        <div className="mt-5 rounded-2xl border border-blue-100 bg-blue-50/40 p-4 text-left text-sm dark:border-slate-800 dark:bg-slate-950/60">
-          <div className="flex justify-between py-1">
-            <span className="text-slate-500">Outcome</span>
-            <span
-              className={`font-bold ${
-                submittedRecord.outcome === 'Fail'
-                  ? 'text-red-600 dark:text-red-400'
-                  : 'text-safe-700 dark:text-safe-400'
-              }`}
-            >
-              {submittedRecord.outcome}
-            </span>
-          </div>
-          <div className="flex justify-between py-1">
-            <span className="text-slate-500">Inspector</span>
-            <span className="font-medium text-slate-900 dark:text-white">
-              {submittedRecord.inspectorName}
-            </span>
-          </div>
-          <div className="flex justify-between py-1">
-            <span className="text-slate-500">Date</span>
-            <span className="font-medium text-slate-900 dark:text-white">
-              {formatDate(submittedRecord.date)}
-            </span>
-          </div>
-          <div className="flex justify-between py-1">
-            <span className="text-slate-500">Failed Questions</span>
-            <span className="font-medium text-slate-900 dark:text-white">
-              {submittedRecord.failedCount}
-            </span>
-          </div>
-        </div>
-        {submittedRecord.outcome === 'Fail' && (
-          <p className="mt-3 text-xs font-medium text-red-600 dark:text-red-400">
-            A corrective action alert has been automatically created in Alerts &amp; Issues.
-          </p>
-        )}
-        <button
-          onClick={() => setSubmittedRecord(null)}
-          className="mt-6 w-full rounded-2xl bg-gradient-to-r from-brand-600 to-safe-600 px-4 py-3 text-sm font-bold text-white shadow-sm hover:from-brand-700 hover:to-safe-700"
-        >
-          Inspect Another Equipment
-        </button>
-      </div>
+      <InspectionResultView
+        record={submittedRecord}
+        equipment={updatedEquipment}
+        onInspectAnother={() => setSubmittedRecord(null)}
+        onNavigate={onNavigate}
+        onViewEquipment={onViewAsset}
+      />
     );
   }
 
