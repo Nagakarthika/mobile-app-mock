@@ -25,6 +25,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { MobileHeader } from './components/layout/MobileHeader';
 import { BottomNav } from './components/layout/BottomNav';
 import { AddEquipmentModal } from './components/AddEquipmentModal';
+import { EquipmentSearchBar } from './components/EquipmentSearchBar';
 import { DashboardView } from './views/DashboardView';
 import { EquipmentView } from './views/EquipmentView';
 import { EquipmentDetailPage } from './views/EquipmentDetailPage';
@@ -310,9 +311,17 @@ export function App() {
           onSelect={navigateTo}
         />
 
+        {/* Global Quick Equipment Search Bar */}
+        <div className="no-print mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6">
+          <EquipmentSearchBar
+            equipment={state.equipment}
+            onSelectEquipment={handleViewAsset}
+          />
+        </div>
+
         <main
           key={activeSelectedEquipment ? `detail-${activeSelectedEquipment.id}` : activeTab}
-          className="page-transition mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7"
+          className="page-transition mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-4 sm:px-6 lg:px-8 lg:pb-10 lg:pt-5"
         >
           {activeSelectedEquipment ? (
             <EquipmentDetailPage

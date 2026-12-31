@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import {
   Search,
+  X,
   Plus,
   Download,
   MapPin,
@@ -46,6 +47,7 @@ export function EquipmentView({
       return (
         e.tag.toLowerCase().includes(q) ||
         e.name.toLowerCase().includes(q) ||
+        e.category.toLowerCase().includes(q) ||
         e.location.toLowerCase().includes(q) ||
         e.building.toLowerCase().includes(q) ||
         e.serialNumber.toLowerCase().includes(q)
@@ -133,13 +135,25 @@ export function EquipmentView({
       <div className="space-y-3 rounded-2xl border border-blue-100 bg-white p-4 shadow-soft dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-600/80" />
             <input
+              type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search tag, name, location, or serial #..."
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
+              placeholder="Search by equipment name, category, tag, or location..."
+              aria-label="Filter equipment by name or category"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pl-9 pr-9 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
             />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-800"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
           <select
             value={categoryFilter}
