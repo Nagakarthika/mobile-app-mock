@@ -1,7 +1,9 @@
 import {
+  Home,
   LayoutDashboard,
   ShieldCheck,
   ClipboardCheck,
+  BookOpen,
   AlertTriangle,
   FileBarChart2,
   Settings,
@@ -26,12 +28,17 @@ interface SidebarProps {
 }
 
 const NAV_ITEMS: { id: NavTab; label: string; icon: typeof LayoutDashboard }[] = [
+  { id: 'home', label: 'Home', icon: Home },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'equipment', label: 'Equipment', icon: ShieldCheck },
-  { id: 'inspect', label: 'Run Inspection', icon: ClipboardCheck },
-  { id: 'alerts', label: 'Alerts & Issues', icon: AlertTriangle },
-  { id: 'reports', label: 'Schedule & Reports', icon: FileBarChart2 },
+  { id: 'inspect', label: 'Inspection', icon: ClipboardCheck },
+  { id: 'guide', label: 'Safety Guide', icon: BookOpen },
+  { id: 'reports', label: 'Reports', icon: FileBarChart2 },
   { id: 'settings', label: 'Settings', icon: Settings },
+];
+
+const SECONDARY_ITEMS: { id: NavTab; label: string; icon: typeof LayoutDashboard }[] = [
+  { id: 'equipment', label: 'Equipment Assets', icon: ShieldCheck },
+  { id: 'alerts', label: 'Alerts & Issues', icon: AlertTriangle },
 ];
 
 export function Sidebar({
@@ -48,9 +55,12 @@ export function Sidebar({
   onQuickAdd,
 }: SidebarProps) {
   return (
-    <aside className="no-print hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-slate-200 lg:bg-white dark:lg:border-slate-800 dark:lg:bg-slate-900">
+    <aside className="no-print hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-blue-100/80 lg:bg-white dark:lg:border-slate-800 dark:lg:bg-slate-900">
       {/* Brand */}
-      <div className="flex h-16 items-center gap-3 border-b border-blue-100/80 px-5 dark:border-slate-800">
+      <button
+        onClick={() => onSelect('home')}
+        className="flex h-16 items-center gap-3 border-b border-blue-100/80 px-5 text-left transition hover:bg-brand-50/40 dark:border-slate-800 dark:hover:bg-slate-800/40"
+      >
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-safe-600 text-white shadow-sm">
           <ShieldCheck className="h-5 w-5" />
         </div>
@@ -62,7 +72,7 @@ export function Sidebar({
             {facilityName}
           </div>
         </div>
-      </div>
+      </button>
 
       {/* Quick Action */}
       <div className="p-4 pb-2">
@@ -75,44 +85,74 @@ export function Sidebar({
         </button>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
-        {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-          const active = activeTab === id;
-          const badge =
-            id === 'alerts' && openIssueCount > 0
-              ? openIssueCount
-              : id === 'equipment' && overdueCount > 0
-                ? overdueCount
-                : null;
-          return (
-            <button
-              key={id}
-              onClick={() => onSelect(id)}
-              className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                active
-                  ? 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
-              }`}
-            >
-              <span className="flex items-center gap-3">
+      {/* Primary Navigation */}
+      <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label="Main navigation">
+        <div className="mb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          Menu
+        </div>
+        <div className="space-y-1">
+          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                onClick={() => onSelect(id)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
+                  active
+                    ? 'bg-brand-50 font-semibold text-brand-700 shadow-xs dark:bg-brand-950/60 dark:text-brand-300'
+                    : 'text-slate-600 hover:translate-x-0.5 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+                }`}
+              >
                 <Icon className="h-4 w-4 shrink-0" />
                 {label}
-              </span>
-              {badge !== null && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                    id === 'alerts'
-                      ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
-                      : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-                  }`}
-                >
-                  {badge}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mb-1 mt-5 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          Management
+        </div>
+        <div className="space-y-1">
+          {SECONDARY_ITEMS.map(({ id, label, icon: Icon }) => {
+            const active = activeTab === id;
+            const badge =
+              id === 'alerts' && openIssueCount > 0
+                ? openIssueCount
+                : id === 'equipment' && overdueCount > 0
+                  ? overdueCount
+                  : null;
+            return (
+              <button
+                key={id}
+                onClick={() => onSelect(id)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
+                  active
+                    ? 'bg-brand-50 font-semibold text-brand-700 shadow-xs dark:bg-brand-950/60 dark:text-brand-300'
+                    : 'text-slate-600 hover:translate-x-0.5 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {label}
                 </span>
-              )}
-            </button>
-          );
-        })}
+                {badge !== null && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                      id === 'alerts'
+                        ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
+                        : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                    }`}
+                  >
+                    {badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       {/* Compliance mini card */}
@@ -143,7 +183,7 @@ export function Sidebar({
       {/* Footer profile & theme */}
       <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white dark:bg-brand-600">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
             {inspectorName
               .split(' ')
               .map((n) => n[0])

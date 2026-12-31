@@ -32,6 +32,7 @@ import { InspectView } from './views/InspectView';
 import { AlertsView } from './views/AlertsView';
 import { ReportsView } from './views/ReportsView';
 import { SettingsView } from './views/SettingsView';
+import { SafetyGuideView } from './views/SafetyGuideView';
 import { WelcomeView } from './views/WelcomeView';
 
 const STORAGE_KEY = 'equipsafe_state_v1';
@@ -229,20 +230,29 @@ export function App() {
     setActiveTab('dashboard');
   };
 
+  const navigateTo = useCallback((tab: NavTab) => {
+    if (tab === 'home') {
+      setShowWelcome(true);
+      setActiveTab('home');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setShowWelcome(false);
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const handleGetStarted = () => {
     try {
       localStorage.setItem(WELCOME_KEY, '1');
     } catch {
       // Ignore storage errors
     }
-    setShowWelcome(false);
-    setActiveTab('dashboard');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateTo('dashboard');
   };
 
   const handleShowWelcome = () => {
-    setShowWelcome(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateTo('home');
   };
 
   const complianceRate = computeComplianceRate(state.equipment);
@@ -257,7 +267,7 @@ export function App() {
     <div className="min-h-screen bg-[#f4f8fc] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <Sidebar
         activeTab={activeTab}
-        onSelect={setActiveTab}
+        onSelect={navigateTo}
         openIssueCount={openIssueCount}
         overdueCount={overdueCount}
         complianceRate={complianceRate}
@@ -278,16 +288,19 @@ export function App() {
           subtitle={state.settings.facilityName}
           theme={state.settings.theme}
           onToggleTheme={toggleTheme}
-          onSelect={setActiveTab}
+          onSelect={navigateTo}
         />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7">
+        <main
+          key={activeTab}
+          className="page-transition mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7"
+        >
           {activeTab === 'dashboard' && (
             <DashboardView
               equipment={state.equipment}
               inspections={state.inspections}
               issues={state.issues}
-              onNavigate={setActiveTab}
+              onNavigate={navigateTo}
               onInspectAsset={handleInspectAsset}
               onViewAsset={setSelectedEquipment}
               onQuickAdd={() => {
@@ -318,6 +331,8 @@ export function App() {
               onClearInitialAsset={handleClearInitialAsset}
             />
           )}
+
+          {activeTab === 'guide' && <SafetyGuideView onNavigate={navigateTo} />}
 
           {activeTab === 'alerts' && (
             <AlertsView
@@ -350,7 +365,7 @@ export function App() {
 
       <BottomNav
         activeTab={activeTab}
-        onSelect={setActiveTab}
+        onSelect={navigateTo}
         openIssueCount={openIssueCount}
       />
 

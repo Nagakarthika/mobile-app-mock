@@ -23,9 +23,11 @@ export type IssuePriority = 'Critical' | 'High' | 'Medium' | 'Low';
 export type IssueStatus = 'Open' | 'In Progress' | 'Resolved';
 
 export type NavTab =
+  | 'home'
   | 'dashboard'
   | 'equipment'
   | 'inspect'
+  | 'guide'
   | 'alerts'
   | 'reports'
   | 'settings';
