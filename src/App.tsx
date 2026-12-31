@@ -25,9 +25,9 @@ import { Sidebar } from './components/layout/Sidebar';
 import { MobileHeader } from './components/layout/MobileHeader';
 import { BottomNav } from './components/layout/BottomNav';
 import { AddEquipmentModal } from './components/AddEquipmentModal';
-import { EquipmentDetailDrawer } from './components/EquipmentDetailDrawer';
 import { DashboardView } from './views/DashboardView';
 import { EquipmentView } from './views/EquipmentView';
+import { EquipmentDetailPage } from './views/EquipmentDetailPage';
 import { InspectView } from './views/InspectView';
 import { AlertsView } from './views/AlertsView';
 import { ReportsView } from './views/ReportsView';
@@ -71,6 +71,7 @@ export function App() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingEquipment, setEditingEquipment] = useState<Equipment | null>(null);
   const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
+  const [returnTab, setReturnTab] = useState<NavTab>('equipment');
   const [inspectAssetId, setInspectAssetId] = useState<string | null>(null);
 
   // Persist to localStorage
@@ -121,6 +122,7 @@ export function App() {
   };
 
   const handleInspectAsset = (equipmentId: string) => {
+    setSelectedEquipment(null);
     setInspectAssetId(equipmentId);
     setActiveTab('inspect');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -230,7 +232,20 @@ export function App() {
     setActiveTab('dashboard');
   };
 
+  const handleViewAsset = useCallback(
+    (equipment: Equipment) => {
+      if (activeTab === 'dashboard' || activeTab === 'equipment' || activeTab === 'reports') {
+        setReturnTab(activeTab);
+      }
+      setSelectedEquipment(equipment);
+      setShowWelcome(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [activeTab]
+  );
+
   const navigateTo = useCallback((tab: NavTab) => {
+    setSelectedEquipment(null);
     if (tab === 'home') {
       setShowWelcome(true);
       setActiveTab('home');
@@ -263,10 +278,14 @@ export function App() {
     return <WelcomeView onGetStarted={handleGetStarted} />;
   }
 
+  const activeSelectedEquipment = selectedEquipment
+    ? state.equipment.find((e) => e.id === selectedEquipment.id) ?? null
+    : null;
+
   return (
     <div className="min-h-screen bg-[#f4f8fc] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <Sidebar
-        activeTab={activeTab}
+        activeTab={activeSelectedEquipment ? 'equipment' : activeTab}
         onSelect={navigateTo}
         openIssueCount={openIssueCount}
         overdueCount={overdueCount}
@@ -292,79 +311,102 @@ export function App() {
         />
 
         <main
-          key={activeTab}
+          key={activeSelectedEquipment ? `detail-${activeSelectedEquipment.id}` : activeTab}
           className="page-transition mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7"
         >
-          {activeTab === 'dashboard' && (
-            <DashboardView
-              equipment={state.equipment}
-              inspections={state.inspections}
-              issues={state.issues}
-              onNavigate={navigateTo}
-              onInspectAsset={handleInspectAsset}
-              onViewAsset={setSelectedEquipment}
-              onQuickAdd={() => {
-                setEditingEquipment(null);
+          {activeSelectedEquipment ? (
+            <EquipmentDetailPage
+              equipment={activeSelectedEquipment}
+              history={state.inspections}
+              onBack={() => {
+                setSelectedEquipment(null);
+                setActiveTab(returnTab);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onInspect={handleInspectAsset}
+              onEdit={(eq) => {
+                setEditingEquipment(eq);
                 setIsAddModalOpen(true);
               }}
-            />
-          )}
-
-          {activeTab === 'equipment' && (
-            <EquipmentView
-              equipment={state.equipment}
-              onQuickAdd={() => {
-                setEditingEquipment(null);
-                setIsAddModalOpen(true);
+              onDelete={(id) => {
+                handleDeleteEquipment(id);
+                setSelectedEquipment(null);
               }}
-              onViewAsset={setSelectedEquipment}
-              onInspectAsset={handleInspectAsset}
             />
-          )}
+          ) : (
+            <>
+              {activeTab === 'dashboard' && (
+                <DashboardView
+                  equipment={state.equipment}
+                  inspections={state.inspections}
+                  issues={state.issues}
+                  onNavigate={navigateTo}
+                  onInspectAsset={handleInspectAsset}
+                  onViewAsset={handleViewAsset}
+                  onQuickAdd={() => {
+                    setEditingEquipment(null);
+                    setIsAddModalOpen(true);
+                  }}
+                />
+              )}
 
-          {activeTab === 'inspect' && (
-            <InspectView
-              equipment={state.equipment}
-              initialAssetId={inspectAssetId}
-              defaultInspectorName={state.settings.inspectorName}
-              onCompleteInspection={handleCompleteInspection}
-              onClearInitialAsset={handleClearInitialAsset}
-            />
-          )}
+              {activeTab === 'equipment' && (
+                <EquipmentView
+                  equipment={state.equipment}
+                  onQuickAdd={() => {
+                    setEditingEquipment(null);
+                    setIsAddModalOpen(true);
+                  }}
+                  onViewAsset={handleViewAsset}
+                  onInspectAsset={handleInspectAsset}
+                />
+              )}
 
-          {activeTab === 'guide' && <SafetyGuideView onNavigate={navigateTo} />}
+              {activeTab === 'inspect' && (
+                <InspectView
+                  equipment={state.equipment}
+                  initialAssetId={inspectAssetId}
+                  defaultInspectorName={state.settings.inspectorName}
+                  onCompleteInspection={handleCompleteInspection}
+                  onClearInitialAsset={handleClearInitialAsset}
+                />
+              )}
 
-          {activeTab === 'alerts' && (
-            <AlertsView
-              issues={state.issues}
-              equipment={state.equipment}
-              onUpdateIssueStatus={handleUpdateIssueStatus}
-              onInspectAsset={handleInspectAsset}
-            />
-          )}
+              {activeTab === 'guide' && <SafetyGuideView onNavigate={navigateTo} />}
 
-          {activeTab === 'reports' && (
-            <ReportsView
-              equipment={state.equipment}
-              inspections={state.inspections}
-              onInspectAsset={handleInspectAsset}
-            />
-          )}
+              {activeTab === 'alerts' && (
+                <AlertsView
+                  issues={state.issues}
+                  equipment={state.equipment}
+                  onUpdateIssueStatus={handleUpdateIssueStatus}
+                  onInspectAsset={handleInspectAsset}
+                />
+              )}
 
-          {activeTab === 'settings' && (
-            <SettingsView
-              settings={state.settings}
-              fullState={state}
-              onSaveSettings={handleSaveSettings}
-              onResetDemoData={handleResetDemoData}
-              onShowWelcome={handleShowWelcome}
-            />
+              {activeTab === 'reports' && (
+                <ReportsView
+                  equipment={state.equipment}
+                  inspections={state.inspections}
+                  onInspectAsset={handleInspectAsset}
+                />
+              )}
+
+              {activeTab === 'settings' && (
+                <SettingsView
+                  settings={state.settings}
+                  fullState={state}
+                  onSaveSettings={handleSaveSettings}
+                  onResetDemoData={handleResetDemoData}
+                  onShowWelcome={handleShowWelcome}
+                />
+              )}
+            </>
           )}
         </main>
       </div>
 
       <BottomNav
-        activeTab={activeTab}
+        activeTab={activeSelectedEquipment ? 'equipment' : activeTab}
         onSelect={navigateTo}
         openIssueCount={openIssueCount}
       />
@@ -378,18 +420,6 @@ export function App() {
           setEditingEquipment(null);
         }}
         onSave={handleSaveEquipment}
-      />
-
-      <EquipmentDetailDrawer
-        equipment={selectedEquipment}
-        history={state.inspections}
-        onClose={() => setSelectedEquipment(null)}
-        onInspect={handleInspectAsset}
-        onEdit={(eq) => {
-          setEditingEquipment(eq);
-          setIsAddModalOpen(true);
-        }}
-        onDelete={handleDeleteEquipment}
       />
     </div>
   );
