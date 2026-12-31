@@ -249,7 +249,7 @@ export function EquipmentDetailPage({
               </h2>
             </div>
             <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-              {info.description}
+              {equipment.description || info.description}
             </p>
             {equipment.notes && (
               <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/60 p-3.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-300">

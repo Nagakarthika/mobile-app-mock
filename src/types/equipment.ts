@@ -59,6 +59,7 @@ export interface Equipment {
   nextInspectionDate: string; // YYYY-MM-DD
   inspectionIntervalDays: number;
   status: EquipmentStatus;
+  description?: string;
   notes?: string;
 }
 

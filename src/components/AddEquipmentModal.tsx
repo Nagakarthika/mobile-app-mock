@@ -31,6 +31,7 @@ export function AddEquipmentModal({
   const [status, setStatus] = useState<EquipmentStatus>('Compliant');
   const [nextInspectionDate, setNextInspectionDate] = useState(addDays(todayISO(), 30));
   const [expiryDate, setExpiryDate] = useState('');
+  const [description, setDescription] = useState('');
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
@@ -49,6 +50,7 @@ export function AddEquipmentModal({
       setStatus(editingEquipment.status);
       setNextInspectionDate(editingEquipment.nextInspectionDate);
       setExpiryDate(editingEquipment.expiryDate ?? '');
+      setDescription(editingEquipment.description ?? '');
       setNotes(editingEquipment.notes ?? '');
     } else {
       const prefix = 'EQ';
@@ -65,6 +67,7 @@ export function AddEquipmentModal({
       setStatus('Compliant');
       setNextInspectionDate(addDays(todayISO(), 30));
       setExpiryDate('');
+      setDescription('');
       setNotes('');
     }
   }, [open, editingEquipment]);
@@ -91,6 +94,7 @@ export function AddEquipmentModal({
       inspectionIntervalDays: Math.max(1, Number(intervalDays) || 30),
       expiryDate: expiryDate || undefined,
       status: status === 'Out of Service' ? 'Out of Service' : status,
+      description: description.trim() || undefined,
       notes: notes.trim() || undefined,
     });
     onClose();
@@ -120,7 +124,7 @@ export function AddEquipmentModal({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Asset Tag *
+                Equipment ID / Asset Tag *
               </label>
               <input
                 required
@@ -186,7 +190,21 @@ export function AddEquipmentModal({
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Exact Location *
+              Description {!editingEquipment ? '*' : ''}
+            </label>
+            <textarea
+              required={!editingEquipment}
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe the equipment purpose, capacity, or coverage area..."
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Location *
             </label>
             <input
               required
