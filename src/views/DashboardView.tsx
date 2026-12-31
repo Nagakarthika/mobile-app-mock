@@ -4,6 +4,7 @@ import {
   Clock,
   AlertTriangle,
   ClipboardCheck,
+  ClipboardList,
   ArrowRight,
   Plus,
 } from 'lucide-react';
@@ -82,15 +83,37 @@ export function DashboardView({
   onQuickAdd,
 }: DashboardViewProps) {
   const complianceRate = computeComplianceRate(equipment);
-  const compliantCount = equipment.filter((e) => e.status === 'Compliant').length;
-  const dueSoonCount = equipment.filter((e) => e.status === 'Due Soon').length;
+  const completedInspections = inspections.length;
+  const passedInspections = inspections.filter((i) => i.outcome !== 'Fail').length;
+  const pendingEquipment = equipment.filter(
+    (e) => e.status === 'Due Soon' || e.status === 'Overdue'
+  );
+  const pendingInspections = pendingEquipment.length;
+  const totalInspections = completedInspections + pendingInspections;
   const overdueCount = equipment.filter((e) => e.status === 'Overdue').length;
+  const outOfServiceCount = equipment.filter((e) => e.status === 'Out of Service').length;
   const openIssues = issues.filter((i) => i.status !== 'Resolved').length;
 
-  const priorityQueue = [...equipment]
-    .filter((e) => e.status === 'Overdue' || e.status === 'Due Soon')
-    .sort((a, b) => getDaysUntil(a.nextInspectionDate) - getDaysUntil(b.nextInspectionDate))
-    .slice(0, 5);
+  // Equipment requiring attention: Out of Service & Overdue first, then Due Soon
+  const attentionEquipment = [...equipment]
+    .filter(
+      (e) =>
+        e.status === 'Out of Service' ||
+        e.status === 'Overdue' ||
+        e.status === 'Due Soon'
+    )
+    .sort((a, b) => {
+      const rank = (s: Equipment['status']) =>
+        s === 'Out of Service' ? 0 : s === 'Overdue' ? 1 : 2;
+      const diff = rank(a.status) - rank(b.status);
+      return diff !== 0
+        ? diff
+        : getDaysUntil(a.nextInspectionDate) - getDaysUntil(b.nextInspectionDate);
+    });
+
+  const attentionCount = equipment.filter(
+    (e) => e.status === 'Overdue' || e.status === 'Out of Service'
+  ).length;
 
   const catMap = new Map<string, { total: number; ok: number }>();
   equipment.forEach((e) => {
@@ -124,14 +147,14 @@ export function DashboardView({
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
                 <ShieldCheck className="h-3.5 w-3.5 text-safe-300" />
-                Live Safety Readiness
+                Live Inspection Dashboard
               </div>
               <h1 className="mt-2 text-xl font-extrabold tracking-tight sm:text-2xl">
                 EquipSafe Command Overview
               </h1>
               <p className="mt-1 text-xs text-blue-100 sm:text-sm">
-                Monitoring {equipment.length} emergency assets • {compliantCount} compliant •{' '}
-                {dueSoonCount} due soon • {overdueCount} overdue
+                {totalInspections} total inspections • {completedInspections} completed •{' '}
+                {pendingInspections} pending • {attentionCount} requiring attention
               </p>
             </div>
           </div>
@@ -155,119 +178,126 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* KPI Cards */}
+      {/* 4 Core Inspection KPI Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <div className="rounded-2xl border border-blue-100 bg-white p-4 shadow-soft dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Total Assets
+        {/* 1. Total Inspections */}
+        <button
+          onClick={() => onNavigate('reports')}
+          className="rounded-2xl border border-blue-100 bg-white p-4 text-left shadow-soft transition hover:border-brand-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-brand-700"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Total Inspections
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-400">
-              <ShieldCheck className="h-4 w-4" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-400">
+              <ClipboardList className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2 text-2xl font-extrabold text-brand-700 dark:text-brand-400 sm:text-3xl">
-            {equipment.length}
+            {totalInspections}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            Active tracked equipment
+            {completedInspections} logged + {pendingInspections} pending
           </div>
-        </div>
+        </button>
 
+        {/* 2. Completed Inspections */}
         <button
-          onClick={() => onNavigate('equipment')}
+          onClick={() => onNavigate('reports')}
           className="rounded-2xl border border-green-100 bg-white p-4 text-left shadow-soft transition hover:border-safe-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-safe-800"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Compliant
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Completed Inspections
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-safe-50 text-safe-600 dark:bg-safe-900/40 dark:text-safe-400">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-safe-50 text-safe-600 dark:bg-safe-900/40 dark:text-safe-400">
               <CheckCircle2 className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2 text-2xl font-extrabold text-safe-600 dark:text-safe-400 sm:text-3xl">
-            {compliantCount}
+            {completedInspections}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            Up to date & ready
+            {passedInspections} passed • {completedInspections - passedInspections} failed
           </div>
         </button>
 
+        {/* 3. Pending Inspections */}
         <button
-          onClick={() => onNavigate('reports')}
-          className="rounded-2xl border border-blue-100 bg-white p-4 text-left shadow-soft transition hover:border-amber-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-amber-800"
+          onClick={() => onNavigate('inspect')}
+          className="rounded-2xl border border-amber-100 bg-white p-4 text-left shadow-soft transition hover:border-amber-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-amber-800"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Due Soon
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Pending Inspections
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
               <Clock className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2 text-2xl font-extrabold text-amber-600 dark:text-amber-400 sm:text-3xl">
-            {dueSoonCount}
+            {pendingInspections}
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            Schedule checks soon
+            {overdueCount} overdue • {pendingInspections - overdueCount} due soon
           </div>
         </button>
 
+        {/* 4. Equipment Requiring Attention */}
         <button
           onClick={() => onNavigate('alerts')}
-          className="rounded-2xl border border-blue-100 bg-white p-4 text-left shadow-soft transition hover:border-red-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-red-800"
+          className="rounded-2xl border border-red-100 bg-white p-4 text-left shadow-soft transition hover:border-red-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-red-800"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Overdue / Alerts
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Requiring Attention
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400">
               <AlertTriangle className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-extrabold text-red-600 dark:text-red-400 sm:text-3xl">
-              {overdueCount}
+              {attentionCount}
             </span>
             <span className="text-[11px] font-medium text-slate-500">
-              {openIssues} open alert{openIssues === 1 ? '' : 's'}
+              {openIssues} alert{openIssues === 1 ? '' : 's'}
             </span>
           </div>
           <div className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            Requires immediate action
+            {overdueCount} overdue • {outOfServiceCount} out of service
           </div>
         </button>
       </div>
 
       {/* Main grid */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
-        {/* Priority Inspections Queue */}
+        {/* Equipment Requiring Attention List */}
         <section className="xl:col-span-3 rounded-2xl border border-blue-100 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Priority Inspection Queue
+                Equipment Requiring Attention
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Overdue and upcoming assets ordered by urgency.
+                Out-of-service, overdue, and due-soon assets ordered by urgency.
               </p>
             </div>
             <button
               onClick={() => onNavigate('equipment')}
-              className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 dark:bg-brand-950/60 dark:text-brand-300"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 dark:bg-brand-950/60 dark:text-brand-300"
             >
-              View all <ArrowRight className="h-3.5 w-3.5" />
+              All assets <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          {priorityQueue.length === 0 ? (
+          {attentionEquipment.length === 0 ? (
             <div className="rounded-xl border border-dashed border-safe-200 bg-safe-50/70 p-6 text-center text-sm font-medium text-safe-800 dark:border-safe-900 dark:bg-safe-950/30 dark:text-safe-300">
-              All equipment inspections are up to date!
+              All equipment is compliant and ready for service!
             </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {priorityQueue.map((item) => (
+              {attentionEquipment.slice(0, 6).map((item) => (
                 <div
                   key={item.id}
                   className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
@@ -295,12 +325,14 @@ export function DashboardView({
                   <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1.5">
                     <span
                       className={`text-xs font-semibold ${
-                        item.status === 'Overdue'
+                        item.status === 'Out of Service' || item.status === 'Overdue'
                           ? 'text-red-600 dark:text-red-400'
                           : 'text-amber-600 dark:text-amber-400'
                       }`}
                     >
-                      {formatRelativeDue(item.nextInspectionDate)}
+                      {item.status === 'Out of Service'
+                        ? 'Action needed'
+                        : formatRelativeDue(item.nextInspectionDate)}
                     </span>
                     <button
                       onClick={() => onInspectAsset(item.id)}
@@ -368,12 +400,12 @@ export function DashboardView({
         </section>
       </div>
 
-      {/* Recent Inspections */}
+      {/* Recent Completed Inspections */}
       <section className="rounded-2xl border border-blue-100 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Recent Inspections
+              Recent Completed Inspections
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Latest completed safety checks logged in EquipSafe.
