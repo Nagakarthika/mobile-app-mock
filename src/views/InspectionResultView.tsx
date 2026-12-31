@@ -11,13 +11,15 @@ import {
   XCircle,
   MinusCircle,
 } from 'lucide-react';
-import type { Equipment, InspectionRecord, NavTab } from '../types/equipment';
+import type { Equipment, FollowUpTask, InspectionRecord, NavTab } from '../types/equipment';
 import { formatDate, getDisplayStatus, getFindingPriority, getFindingPriorityMeta } from '../utils/helpers';
 import { StatusBadge } from '../components/ui/Badges';
 
 interface InspectionResultViewProps {
   record: InspectionRecord;
   equipment?: Equipment | null;
+  followUpTasks?: FollowUpTask[];
+  onToggleFollowUpTask?: (taskId: string) => void;
   onInspectAnother: () => void;
   onNavigate?: (tab: NavTab) => void;
   onViewEquipment?: (equipment: Equipment) => void;
@@ -26,10 +28,14 @@ interface InspectionResultViewProps {
 export function InspectionResultView({
   record,
   equipment,
+  followUpTasks = [],
+  onToggleFollowUpTask,
   onInspectAnother,
   onNavigate,
   onViewEquipment,
 }: InspectionResultViewProps) {
+  const relatedTasks = followUpTasks.filter((t) => t.sourceInspectionId === record.id);
+  const completedTaskCount = relatedTasks.filter((t) => t.completed).length;
   const completedItems = record.items.filter((i) => i.result === 'pass');
   const naItems = record.items.filter((i) => i.result === 'na');
   const missingItems = record.items.filter((i) => i.result === 'fail');
@@ -263,6 +269,58 @@ export function InspectionResultView({
           )}
         </section>
       </div>
+
+      {/* Auto-Generated Follow-Up Checklist */}
+      {relatedTasks.length > 0 && (
+        <section className="rounded-2xl border border-blue-200 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Auto-Generated Follow-Up Checklist
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Created automatically from missing inspection actions. Check off tasks as completed.
+              </p>
+            </div>
+            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-700 ring-1 ring-blue-100 dark:bg-brand-950/60 dark:text-brand-300 dark:ring-brand-800">
+              {completedTaskCount}/{relatedTasks.length} completed
+            </span>
+          </div>
+          <div className="space-y-2">
+            {relatedTasks.map((task) => (
+              <label
+                key={task.id}
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
+                  task.completed
+                    ? 'border-green-200 bg-safe-50/60 dark:border-safe-900/50 dark:bg-safe-950/20'
+                    : 'border-slate-200 bg-slate-50/60 hover:border-brand-300 dark:border-slate-800 dark:bg-slate-950/40'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={task.completed}
+                  onChange={() => onToggleFollowUpTask?.(task.id)}
+                  className="mt-0.5 h-4 w-4 accent-safe-600"
+                />
+                <div className="min-w-0 flex-1">
+                  <div
+                    className={`text-xs font-bold ${
+                      task.completed
+                        ? 'text-safe-800 line-through dark:text-safe-300'
+                        : 'text-slate-900 dark:text-white'
+                    }`}
+                  >
+                    {task.title}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    {task.description}
+                  </div>
+                </div>
+              </label>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Recorded Notes (if any) */}
       {(record.observations || record.comments || record.maintenanceNotes) && (

@@ -3,6 +3,7 @@ import type {
   AppSettings,
   AppState,
   Equipment,
+  FollowUpTask,
   InspectionRecord,
   IssueStatus,
   IssueTicket,
@@ -40,13 +41,46 @@ import { WelcomeView } from './views/WelcomeView';
 const STORAGE_KEY = 'equipsafe_state_v1';
 const WELCOME_KEY = 'equipsafe_seen_welcome_v1';
 
+const INITIAL_FOLLOW_UP_TASKS: FollowUpTask[] = [
+  {
+    id: 'ft-101',
+    equipmentId: 'eq-111',
+    equipmentTag: 'FE-310',
+    equipmentName: 'Class K Kitchen Fire Extinguisher',
+    location: 'Cafeteria Kitchen — Hood Line',
+    title: 'Fix: Pin & tamper seal intact',
+    description: 'Replace broken tamper seal and reseat locking pin via certified vendor.',
+    priority: 'High',
+    completed: false,
+    createdAt: todayISO(),
+    sourceInspectionId: 'ins-502',
+  },
+  {
+    id: 'ft-102',
+    equipmentId: 'eq-102',
+    equipmentTag: 'FE-204',
+    equipmentName: 'CO2 Fire Extinguisher (15 lb)',
+    location: 'Building B • Server Room B',
+    title: 'Complete overdue monthly inspection',
+    description: 'Verify gauge pressure, seal, and clear access around server rack cabinet.',
+    priority: 'High',
+    completed: false,
+    createdAt: todayISO(),
+  },
+];
+
 function loadInitialState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as AppState;
       if (parsed && Array.isArray(parsed.equipment) && parsed.settings) {
-        return parsed;
+        return {
+          ...parsed,
+          followUpTasks: Array.isArray(parsed.followUpTasks)
+            ? parsed.followUpTasks
+            : INITIAL_FOLLOW_UP_TASKS,
+        };
       }
     }
   } catch {
@@ -56,6 +90,7 @@ function loadInitialState(): AppState {
     equipment: INITIAL_EQUIPMENT,
     inspections: INITIAL_INSPECTIONS,
     issues: INITIAL_ISSUES,
+    followUpTasks: INITIAL_FOLLOW_UP_TASKS,
     settings: INITIAL_SETTINGS,
   };
 }
@@ -155,11 +190,13 @@ export function App() {
       });
 
       let newIssues: IssueTicket[] = prev.issues;
+      let newTasks: FollowUpTask[] = prev.followUpTasks ?? [];
+
       if (record.failedCount > 0) {
-        const failedLabels = record.items
-          .filter((i) => i.result === 'fail')
-          .map((i) => i.label)
-          .join(', ');
+        const failedItems = record.items.filter((i) => i.result === 'fail');
+        const failedLabels = failedItems.map((i) => i.label).join(', ');
+        const findingPriority = getFindingPriority(record.failedCount);
+
         const ticket: IssueTicket = {
           id: generateId('iss'),
           equipmentId: record.equipmentId,
@@ -171,13 +208,28 @@ export function App() {
           description: `Failed checklist item(s): ${failedLabels}.${
             record.notes ? ` Notes: ${record.notes}` : ''
           }`,
-          priority: getFindingPriority(record.failedCount),
+          priority: findingPriority,
           status: 'Open',
           assignedTo: prev.settings.inspectorName,
           createdAt: todayISO(),
           sourceInspectionId: record.id,
         };
         newIssues = [ticket, ...prev.issues];
+
+        const generatedTasks: FollowUpTask[] = failedItems.map((item) => ({
+          id: generateId('ft'),
+          equipmentId: record.equipmentId,
+          equipmentTag: record.equipmentTag,
+          equipmentName: record.equipmentName,
+          location: record.location,
+          title: `Fix: ${item.label}`,
+          description: item.note || 'Address missing inspection requirement and verify compliance.',
+          priority: findingPriority,
+          completed: false,
+          createdAt: todayISO(),
+          sourceInspectionId: record.id,
+        }));
+        newTasks = [...generatedTasks, ...newTasks];
       }
 
       return {
@@ -185,8 +237,24 @@ export function App() {
         equipment: updatedEquipment,
         inspections: [record, ...prev.inspections],
         issues: newIssues,
+        followUpTasks: newTasks,
       };
     });
+  };
+
+  const handleToggleFollowUpTask = (taskId: string) => {
+    setState((prev) => ({
+      ...prev,
+      followUpTasks: (prev.followUpTasks ?? []).map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              completed: !t.completed,
+              completedAt: !t.completed ? todayISO() : undefined,
+            }
+          : t
+      ),
+    }));
   };
 
   const handleUpdateIssueStatus = (
@@ -229,6 +297,7 @@ export function App() {
       equipment: INITIAL_EQUIPMENT,
       inspections: INITIAL_INSPECTIONS,
       issues: INITIAL_ISSUES,
+      followUpTasks: INITIAL_FOLLOW_UP_TASKS,
       settings: INITIAL_SETTINGS,
     });
     setActiveTab('dashboard');
@@ -375,6 +444,8 @@ export function App() {
               {activeTab === 'inspect' && (
                 <InspectView
                   equipment={state.equipment}
+                  followUpTasks={state.followUpTasks ?? []}
+                  onToggleFollowUpTask={handleToggleFollowUpTask}
                   initialAssetId={inspectAssetId}
                   defaultInspectorName={state.settings.inspectorName}
                   onCompleteInspection={handleCompleteInspection}
@@ -390,6 +461,8 @@ export function App() {
                 <AlertsView
                   issues={state.issues}
                   equipment={state.equipment}
+                  followUpTasks={state.followUpTasks ?? []}
+                  onToggleFollowUpTask={handleToggleFollowUpTask}
                   onUpdateIssueStatus={handleUpdateIssueStatus}
                   onInspectAsset={handleInspectAsset}
                 />

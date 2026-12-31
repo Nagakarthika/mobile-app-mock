@@ -116,9 +116,25 @@ export interface AppSettings {
   theme: 'light' | 'dark';
 }
 
+export interface FollowUpTask {
+  id: string;
+  equipmentId: string;
+  equipmentTag: string;
+  equipmentName: string;
+  location: string;
+  title: string;
+  description: string;
+  priority: 'High' | 'Medium' | 'Low';
+  completed: boolean;
+  createdAt: string; // YYYY-MM-DD
+  completedAt?: string; // YYYY-MM-DD
+  sourceInspectionId?: string;
+}
+
 export interface AppState {
   equipment: Equipment[];
   inspections: InspectionRecord[];
   issues: IssueTicket[];
+  followUpTasks?: FollowUpTask[];
   settings: AppSettings;
 }

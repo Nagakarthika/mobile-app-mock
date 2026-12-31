@@ -17,6 +17,7 @@ import {
 import type {
   CheckResult,
   Equipment,
+  FollowUpTask,
   InspectionItemRecord,
   InspectionOutcome,
   InspectionRecord,
@@ -29,6 +30,8 @@ import { InspectionResultView } from './InspectionResultView';
 
 interface InspectViewProps {
   equipment: Equipment[];
+  followUpTasks?: FollowUpTask[];
+  onToggleFollowUpTask?: (taskId: string) => void;
   initialAssetId?: string | null;
   defaultInspectorName: string;
   onCompleteInspection: (record: InspectionRecord, markOutOfService: boolean) => void;
@@ -46,6 +49,8 @@ const INSPECTION_TYPES = [
 
 export function InspectView({
   equipment,
+  followUpTasks = [],
+  onToggleFollowUpTask,
   initialAssetId,
   defaultInspectorName,
   onCompleteInspection,
@@ -228,6 +233,8 @@ export function InspectView({
       <InspectionResultView
         record={submittedRecord}
         equipment={updatedEquipment}
+        followUpTasks={followUpTasks}
+        onToggleFollowUpTask={onToggleFollowUpTask}
         onInspectAnother={() => setSubmittedRecord(null)}
         onNavigate={onNavigate}
         onViewEquipment={onViewAsset}

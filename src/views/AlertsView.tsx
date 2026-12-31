@@ -6,13 +6,15 @@ import {
   User,
   Calendar,
 } from 'lucide-react';
-import type { Equipment, IssueStatus, IssueTicket } from '../types/equipment';
+import type { Equipment, FollowUpTask, IssueStatus, IssueTicket } from '../types/equipment';
 import { formatDate } from '../utils/helpers';
 import { IssueStatusBadge, PriorityBadge } from '../components/ui/Badges';
 
 interface AlertsViewProps {
   issues: IssueTicket[];
   equipment: Equipment[];
+  followUpTasks?: FollowUpTask[];
+  onToggleFollowUpTask?: (taskId: string) => void;
   onUpdateIssueStatus: (issueId: string, nextStatus: IssueStatus, resolutionNotes?: string) => void;
   onInspectAsset: (equipmentId: string) => void;
 }
@@ -20,9 +22,16 @@ interface AlertsViewProps {
 export function AlertsView({
   issues,
   equipment,
+  followUpTasks = [],
+  onToggleFollowUpTask,
   onUpdateIssueStatus,
   onInspectAsset,
 }: AlertsViewProps) {
+  const completedFollowUps = followUpTasks.filter((t) => t.completed).length;
+  const followUpPercent =
+    followUpTasks.length === 0
+      ? 100
+      : Math.round((completedFollowUps / followUpTasks.length) * 100);
   const [filter, setFilter] = useState<'Active' | 'All' | 'Resolved'>('Active');
   const [priorityFilter, setPriorityFilter] = useState<'All' | 'High' | 'Medium' | 'Low'>('All');
 
@@ -116,6 +125,76 @@ export function AlertsView({
           })}
         </div>
       </div>
+
+      {/* Auto-Generated Follow-Up Checklist */}
+      {followUpTasks.length > 0 && (
+        <section className="rounded-2xl border border-blue-100 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                Follow-Up Checklist
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Tasks generated from missing inspection actions — mark each task completed once resolved.
+              </p>
+            </div>
+            <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 ring-1 ring-blue-100 dark:bg-brand-950/60 dark:text-brand-300 dark:ring-brand-800">
+              {completedFollowUps}/{followUpTasks.length} done ({followUpPercent}%)
+            </span>
+          </div>
+          <div className="mb-4 h-2 w-full overflow-hidden rounded-full bg-blue-50 dark:bg-slate-800">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-brand-600 to-safe-500 transition-all duration-300"
+              style={{ width: `${followUpPercent}%` }}
+            />
+          </div>
+          <div className="space-y-2">
+            {followUpTasks.map((task) => (
+              <label
+                key={task.id}
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
+                  task.completed
+                    ? 'border-green-200 bg-safe-50/50 dark:border-safe-900/50 dark:bg-safe-950/20'
+                    : 'border-slate-200 bg-slate-50/50 hover:border-brand-300 dark:border-slate-800 dark:bg-slate-950/40'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={task.completed}
+                  onChange={() => onToggleFollowUpTask?.(task.id)}
+                  className="mt-0.5 h-4 w-4 accent-safe-600"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-brand-700 ring-1 ring-blue-100 dark:bg-slate-900 dark:text-brand-300 dark:ring-slate-700">
+                      {task.equipmentTag}
+                    </span>
+                    <PriorityBadge priority={task.priority} />
+                    <span
+                      className={`text-xs font-bold ${
+                        task.completed
+                          ? 'text-safe-800 line-through dark:text-safe-300'
+                          : 'text-slate-900 dark:text-white'
+                      }`}
+                    >
+                      {task.title}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                    {task.description}
+                  </p>
+                  <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-500">
+                    {task.location}
+                    {task.completed && task.completedAt
+                      ? ` • Completed ${formatDate(task.completedAt)}`
+                      : ` • Added ${formatDate(task.createdAt)}`}
+                  </div>
+                </div>
+              </label>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Issue Tickets */}
       <div className="space-y-3">
