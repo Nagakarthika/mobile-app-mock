@@ -22,12 +22,18 @@ export function MobileHeader({
         onClick={() => onSelect('dashboard')}
         className="flex items-center gap-2.5 text-left"
       >
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-600 to-safe-600 text-white shadow-sm">
           <ShieldCheck className="h-4 w-4" />
         </div>
         <div>
-          <div className="text-sm font-bold leading-tight text-slate-900 dark:text-white">
-            {title}
+          <div className="text-sm font-extrabold leading-tight text-slate-900 dark:text-white">
+            {title === 'EquipSafe' ? (
+              <>
+                Equip<span className="text-safe-600 dark:text-safe-400">Safe</span>
+              </>
+            ) : (
+              title
+            )}
           </div>
           <div className="text-[10px] leading-tight text-slate-500 dark:text-slate-400">
             {subtitle}

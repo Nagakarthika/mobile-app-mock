@@ -9,7 +9,7 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+    @apply bg-[#f4f8fc] text-slate-900 dark:bg-slate-950 dark:text-slate-100;
   }
 }
 
@@ -27,7 +27,7 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply rounded-full bg-slate-300 dark:bg-slate-700;
+  @apply rounded-full bg-blue-200 dark:bg-slate-700;
 }
 
 @media print {

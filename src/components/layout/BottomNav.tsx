@@ -35,10 +35,10 @@ export function BottomNav({ activeTab, onSelect, openIssueCount }: BottomNavProp
                 className="flex flex-col items-center justify-center -mt-5"
               >
                 <span
-                  className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-lg transition active:scale-95 ${
+                  className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-safe-600 text-white shadow-lg transition active:scale-95 ${
                     active
-                      ? 'bg-brand-700 text-white ring-4 ring-brand-100 dark:ring-brand-900/60'
-                      : 'bg-brand-600 text-white hover:bg-brand-700'
+                      ? 'ring-4 ring-brand-100 dark:ring-brand-900/60'
+                      : 'hover:from-brand-700 hover:to-safe-700'
                   }`}
                 >
                   <Icon className="h-5 w-5" />
