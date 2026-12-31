@@ -1,11 +1,15 @@
 export type EquipmentCategory =
   | 'Fire Extinguisher'
-  | 'AED'
   | 'First Aid Kit'
+  | 'Emergency Exit'
+  | 'Smoke Detector'
+  | 'Fire Alarm'
+  | 'Emergency Lights'
+  | 'AED'
   | 'Eyewash Station'
-  | 'Emergency Lighting'
   | 'Gas Detector'
   | 'Spill Kit'
+  | 'Emergency Lighting'
   | 'Smoke / CO Alarm';
 
 export type EquipmentStatus =

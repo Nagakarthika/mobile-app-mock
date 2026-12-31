@@ -7,6 +7,8 @@ import {
   Wind,
   PackageOpen,
   BellRing,
+  DoorOpen,
+  Radar,
 } from 'lucide-react';
 import type {
   EquipmentCategory,
@@ -93,12 +95,18 @@ export function CategoryIcon({
     case 'Eyewash Station':
       return <Droplets className={className} />;
     case 'Emergency Lighting':
+    case 'Emergency Lights':
       return <Lightbulb className={className} />;
     case 'Gas Detector':
       return <Wind className={className} />;
     case 'Spill Kit':
       return <PackageOpen className={className} />;
     case 'Smoke / CO Alarm':
+    case 'Smoke Detector':
+      return <Radar className={className} />;
+    case 'Emergency Exit':
+      return <DoorOpen className={className} />;
+    case 'Fire Alarm':
       return <BellRing className={className} />;
   }
 }
@@ -107,12 +115,16 @@ export function CategoryIconBox({ category }: { category: EquipmentCategory }) {
   const colors: Record<EquipmentCategory, string> = {
     'Fire Extinguisher': 'bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400',
     AED: 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400',
-    'First Aid Kit': 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
+    'First Aid Kit': 'bg-safe-50 text-safe-600 dark:bg-safe-900/40 dark:text-safe-400',
     'Eyewash Station': 'bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400',
     'Emergency Lighting': 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
+    'Emergency Lights': 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
     'Gas Detector': 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400',
     'Spill Kit': 'bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400',
     'Smoke / CO Alarm': 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+    'Smoke Detector': 'bg-brand-50 text-brand-600 dark:bg-brand-950/50 dark:text-brand-400',
+    'Emergency Exit': 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400',
+    'Fire Alarm': 'bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400',
   };
   return (
     <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${colors[category]}`}>
